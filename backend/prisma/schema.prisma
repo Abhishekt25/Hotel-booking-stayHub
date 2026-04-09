@@ -1,0 +1,253 @@
+// prisma/schema.prisma
+// StayHub — PostgreSQL schema via Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────
+
+enum Role {
+  customer
+  owner
+  admin
+}
+
+enum HotelStatus {
+  pending
+  approved
+  rejected
+}
+
+enum RoomType {
+  single
+  double
+  twin
+  suite
+  deluxe
+  penthouse
+  family
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  cancelled
+  completed
+  no_show
+}
+
+enum PaymentMethod {
+  credit_card
+  debit_card
+  upi
+  netbanking
+  wallet
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  refunded
+  failed
+}
+
+// ─── User ─────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  password     String
+  role         Role     @default(customer)
+  phone        String?
+  avatar       String?
+  isActive     Boolean  @default(true)
+  refreshToken String?
+
+  // Relations
+  hotels       Hotel[]
+  bookings     Booking[]
+  reviews      Review[]
+  wishlist     Wishlist[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([email])
+  @@index([role])
+}
+
+// ─── Hotel ────────────────────────────────────────────────────────
+
+model Hotel {
+  id          String      @id @default(cuid())
+  name        String
+  description String
+  ownerId     String
+
+  // Location (flattened — no nested objects in PostgreSQL)
+  city        String
+  state       String?
+  country     String
+  address     String?
+  lat         Float?
+  lng         Float?
+
+  // Arrays stored as PostgreSQL text[]
+  images      String[]
+  amenities   String[]
+  tags        String[]
+
+  starRating  Int
+  avgRating   Float       @default(0)
+  reviewCount Int         @default(0)
+  status      HotelStatus @default(pending)
+  isActive    Boolean     @default(true)
+
+  // Policies (flattened)
+  checkInTime   String  @default("14:00")
+  checkOutTime  String  @default("11:00")
+  cancellation  String  @default("Free cancellation up to 24 hours before check-in.")
+  petsAllowed   Boolean @default(false)
+  smokingAllowed Boolean @default(false)
+
+  // Relations
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  rooms     Room[]
+  bookings  Booking[]
+  reviews   Review[]
+  wishlist  Wishlist[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([city])
+  @@index([status, isActive])
+  @@index([avgRating])
+  @@index([ownerId])
+}
+
+// ─── Room ─────────────────────────────────────────────────────────
+
+model Room {
+  id          String   @id @default(cuid())
+  hotelId     String
+  name        String
+  type        RoomType
+  description String?
+  price       Float
+  adults      Int      @default(2)
+  children    Int      @default(0)
+  size        Float?   // sq ft
+  images      String[]
+  amenities   String[]
+  totalRooms  Int
+  isActive    Boolean  @default(true)
+
+  // Relations
+  hotel       Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  bookings    Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([hotelId])
+  @@index([price])
+  @@index([type])
+}
+
+// ─── Booking ──────────────────────────────────────────────────────
+
+model Booking {
+  id       String @id @default(cuid())
+  userId   String
+  hotelId  String
+  roomId   String
+
+  checkIn   DateTime
+  checkOut  DateTime
+  adults    Int
+  children  Int      @default(0)
+  rooms     Int      @default(1)
+
+  totalPrice    Float
+  pricePerNight Float
+  nights        Int
+  taxes         Float
+  serviceFee    Float
+  discount      Float  @default(0)
+
+  status    BookingStatus @default(pending)
+
+  // Payment
+  paymentMethod    PaymentMethod @default(credit_card)
+  paymentStatus    PaymentStatus @default(pending)
+  transactionId    String?
+  razorpayOrderId  String?
+  razorpayPaymentId String?
+  paidAt           DateTime?
+
+  // Guest details
+  guestName   String
+  guestEmail  String
+  guestPhone  String
+
+  specialRequests    String?
+  cancellationReason String?
+  cancelledAt        DateTime?
+  confirmationCode   String   @unique
+
+  // Relations
+  user  User  @relation(fields: [userId],  references: [id], onDelete: Cascade)
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  room  Room  @relation(fields: [roomId],  references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([hotelId, status])
+  @@index([checkIn, checkOut])
+  @@index([confirmationCode])
+}
+
+// ─── Review ───────────────────────────────────────────────────────
+
+model Review {
+  id      String @id @default(cuid())
+  userId  String
+  hotelId String
+  rating  Int    // 1–5
+  comment String
+
+  user  User  @relation(fields: [userId],  references: [id], onDelete: Cascade)
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, hotelId]) // one review per user per hotel
+  @@index([hotelId])
+}
+
+// ─── Wishlist ─────────────────────────────────────────────────────
+
+model Wishlist {
+  id      String @id @default(cuid())
+  userId  String
+  hotelId String
+
+  user  User  @relation(fields: [userId],  references: [id], onDelete: Cascade)
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, hotelId]) // no duplicates
+  @@index([userId])
+}
