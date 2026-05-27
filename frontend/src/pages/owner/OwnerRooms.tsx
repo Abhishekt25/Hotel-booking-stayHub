@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, ChangeEvent, FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { Plus, Pencil, Trash2, X, Upload } from "lucide-react";
 import { Modal, PageSpinner, EmptyState } from "../../components/ui/index";
@@ -8,21 +8,59 @@ import toast from "react-hot-toast";
 const ROOM_TYPES = ["single", "double", "twin", "suite", "deluxe", "penthouse", "family"];
 const ROOM_AMENITIES = ["king_bed","queen_bed","twin_beds","balcony","ocean_view","city_view","jacuzzi","minibar","safe","tv","work_desk","coffee_maker","bathtub"];
 
-const defaultRoom = {
-  name: "", type: "double", description: "", price: "", totalRooms: 1,
-  adults: 2, children: 0, size: "", amenities: [],
+interface RoomForm {
+  name: string;
+  type: string;
+  description: string;
+  price: number;
+  totalRooms: number;
+  adults: number;
+  children: number;
+  size: number;
+  amenities: string[];
+}
+
+interface Room {
+  id: string;
+  name: string;
+  type: string;
+  description?: string;
+  price?: number;
+  totalRooms: number;
+  adults?: number;
+  children?: number;
+  size?: number;
+  amenities?: string[];
+  images?: string[];
+}
+
+interface Hotel {
+  id: string;
+  name: string;
+}
+
+const defaultRoom: RoomForm = {
+  name: "",
+  type: "double",
+  description: "",
+  price: 0,
+  totalRooms: 1,
+  adults: 2,
+  children: 0,
+  size: 0,
+  amenities: [],
 };
 
 const OwnerRooms = () => {
-  const { id: hotelId } = useParams();
-  const [rooms, setRooms] = useState([]);
-  const [hotel, setHotel] = useState(null);
+  const { id: hotelId } = useParams<{ id: string }>();
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [hotel, setHotel] = useState<Hotel | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editRoom, setEditRoom] = useState(null);
-  const [form, setForm] = useState(defaultRoom);
-  const [images, setImages] = useState([]);
-  const [previews, setPreviews] = useState([]);
+  const [editRoom, setEditRoom] = useState<Room | null>(null);
+  const [form, setForm] = useState<RoomForm>(defaultRoom);
+  const [images, setImages] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const fetchRooms = async () => {
@@ -46,43 +84,56 @@ const OwnerRooms = () => {
     setModalOpen(true);
   };
 
-  const openEdit = (room) => {
+  const openEdit = (room: Room) => {
     setEditRoom(room);
     setForm({
-      name: room.name, type: room.type, description: room.description || "",
-      price: room.price, totalRooms: room.totalRooms,
-      adults: room.adults || 2, children: room.children || 0,
-      size: room.size || "", amenities: room.amenities || [],
+      name: room.name,
+      type: room.type,
+      description: room.description || "",
+      price: room.price ?? 0,
+      totalRooms: room.totalRooms,
+      adults: room.adults ?? 2,
+      children: room.children ?? 0,
+      size: room.size ?? 0,
+      amenities: room.amenities ?? [],
     });
-    setImages([]); setPreviews([]);
+    setImages([]);
+    setPreviews([]);
     setModalOpen(true);
   };
 
-  const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
     setImages((p) => [...p, ...files]);
     files.forEach((f) => {
       const reader = new FileReader();
-      reader.onload = (ev) => setPreviews((p) => [...p, ev.target.result]);
+      reader.onload = () => {
+        if (reader.result) {
+          setPreviews((p) => [...p, String(reader.result)]);
+        }
+      };
       reader.readAsDataURL(f);
     });
   };
 
-  const toggleAmenity = (a) => {
+  const toggleAmenity = (a: string) => {
     setForm((f) => ({
       ...f,
       amenities: f.amenities.includes(a) ? f.amenities.filter((x) => x !== a) : [...f.amenities, a],
     }));
   };
 
-  const handleSave = async (e) => {
+  const handleSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
     try {
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => {
-        if (k === "amenities") fd.append(k, JSON.stringify(v));
-        else fd.append(k, v);
+        if (k === "amenities") {
+          fd.append(k, JSON.stringify(v));
+        } else {
+          fd.append(k, String(v));
+        }
       });
       images.forEach((img) => fd.append("images", img));
       const headers = { "Content-Type": "multipart/form-data" };
@@ -96,18 +147,18 @@ const OwnerRooms = () => {
       }
       setModalOpen(false);
       fetchRooms();
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save room");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Failed to save room");
     } finally { setSaving(false); }
   };
 
-  const handleDelete = async (roomId) => {
+  const handleDelete = async (roomId: string) => {
     if (!window.confirm("Delete this room?")) return;
     try {
       await api.delete(`/rooms/${roomId}`);
       toast.success("Room deleted");
       fetchRooms();
-    } catch { toast.error("Failed to delete room"); }
+    } catch (error: any) { toast.error(error?.response?.data?.message || "Failed to delete room"); }
   };
 
   if (loading) return <PageSpinner />;
@@ -132,7 +183,7 @@ const OwnerRooms = () => {
             <div key={room.id} className="card p-5">
               {room.images?.[0] && (
                 <div className="h-36 rounded-xl overflow-hidden bg-surface-200 mb-4">
-                  <img src={room.images[0]} alt="" className="w-full h-full object-cover" onError={(e) => e.target.style.display="none"} />
+                  <img src={room.images[0]} alt="" className="w-full h-full object-cover" onError={({ currentTarget }) => { currentTarget.style.display = "none"; }} />
                 </div>
               )}
               <div className="flex items-start justify-between mb-2">
@@ -178,15 +229,15 @@ const OwnerRooms = () => {
             </div>
             <div>
               <label className="input-label">Price per Night (₹) *</label>
-              <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="input" placeholder="5000" min="0" required />
+              <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className="input" placeholder="5000" min="0" required />
             </div>
             <div>
               <label className="input-label">Total Rooms *</label>
-              <input type="number" value={form.totalRooms} onChange={(e) => setForm({ ...form, totalRooms: e.target.value })} className="input" min="1" required />
+              <input type="number" value={form.totalRooms} onChange={(e) => setForm({ ...form, totalRooms: Number(e.target.value) })} className="input" min="1" required />
             </div>
             <div>
               <label className="input-label">Size (sq ft)</label>
-              <input type="number" value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })} className="input" placeholder="350" />
+              <input type="number" value={form.size} onChange={(e) => setForm({ ...form, size: Number(e.target.value) })} className="input" placeholder="350" />
             </div>
             <div>
               <label className="input-label">Max Adults</label>

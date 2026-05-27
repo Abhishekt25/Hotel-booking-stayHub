@@ -4,6 +4,7 @@ import { Star, Shield, Headphones, Tag, ArrowRight, MapPin } from "lucide-react"
 import SearchBar from "../components/SearchBar";
 import { HotelCard, SkeletonCard } from "../components/ui/index";
 import api from "../lib/axios";
+import { Hotel } from "../types";
 
 const DESTINATIONS = [
   { city: "Goa", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=400", hotels: "120+ Hotels" },
@@ -21,7 +22,7 @@ const TRUST_ITEMS = [
 ];
 
 const HomePage = () => {
-  const [featured, setFeatured] = useState([]);
+  const [featured, setFeatured] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

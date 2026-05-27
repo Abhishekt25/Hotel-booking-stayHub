@@ -1,29 +1,40 @@
-import { useState } from "react";
+import { useState, FormEvent, ChangeEvent } from "react";
 import { User, Mail, Phone, Lock, Save } from "lucide-react";
 import useAuthStore from "../store/authStore";
 import api from "../lib/axios";
 import toast from "react-hot-toast";
 
+type ProfileForm = {
+  name: string;
+  phone: string;
+};
+
+type PasswordForm = {
+  currentPassword: string;
+  newPassword: string;
+  confirm: string;
+};
+
 const ProfilePage = () => {
   const { user, updateUser } = useAuthStore();
-  const [form, setForm] = useState({ name: user?.name || "", phone: user?.phone || "" });
-  const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirm: "" });
+  const [form, setForm] = useState<ProfileForm>({ name: user?.name || "", phone: user?.phone || "" });
+  const [pwForm, setPwForm] = useState<PasswordForm>({ currentPassword: "", newPassword: "", confirm: "" });
   const [saving, setSaving] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
 
-  const handleProfile = async (e) => {
+  const handleProfile = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
     try {
       const { data } = await api.put("/auth/profile", form);
       updateUser(data.data.user);
       toast.success("Profile updated");
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Update failed");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Update failed");
     } finally { setSaving(false); }
   };
 
-  const handlePassword = async (e) => {
+  const handlePassword = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (pwForm.newPassword !== pwForm.confirm) { toast.error("Passwords don't match"); return; }
     if (pwForm.newPassword.length < 6) { toast.error("Password must be at least 6 characters"); return; }
@@ -32,8 +43,8 @@ const ProfilePage = () => {
       await api.put("/auth/change-password", { currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword });
       toast.success("Password changed successfully");
       setPwForm({ currentPassword: "", newPassword: "", confirm: "" });
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to change password");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to change password");
     } finally { setSavingPw(false); }
   };
 
@@ -93,11 +104,13 @@ const ProfilePage = () => {
       <div className="card p-6">
         <h3 className="font-display font-semibold text-gray-900 mb-5">Change Password</h3>
         <form onSubmit={handlePassword} className="space-y-4">
-          {[
-            { label: "Current Password", key: "currentPassword" },
-            { label: "New Password", key: "newPassword" },
-            { label: "Confirm New Password", key: "confirm" },
-          ].map(({ label, key }) => (
+          {(
+            [
+              { label: "Current Password", key: "currentPassword" as const },
+              { label: "New Password", key: "newPassword" as const },
+              { label: "Confirm New Password", key: "confirm" as const },
+            ] as const
+          ).map(({ label, key }) => (
             <div key={key}>
               <label className="input-label">{label}</label>
               <div className="relative">
@@ -105,7 +118,7 @@ const ProfilePage = () => {
                 <input
                   type="password"
                   value={pwForm[key]}
-                  onChange={(e) => setPwForm({ ...pwForm, [key]: e.target.value })}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setPwForm({ ...pwForm, [key]: e.target.value })}
                   className="input pl-10"
                   placeholder="••••••••"
                   required

@@ -1,30 +1,54 @@
 import { useEffect, useState, useCallback } from "react";
 import { Users, Search, ShieldCheck, ShieldOff } from "lucide-react";
-import { StatusBadge, EmptyState, Pagination, PageSpinner, Modal } from "../../components/ui/index";
+import { StatusBadge, EmptyState, Pagination, Modal } from "../../components/ui/index";
 import { format } from "date-fns";
 import api from "../../lib/axios";
 import toast from "react-hot-toast";
 
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: "customer" | "owner" | "admin";
+  phone?: string;
+  avatar?: string;
+  createdAt: string;
+  isActive: boolean;
+}
+
+interface PaginationState {
+  page: number;
+  pages: number;
+  total?: number;
+}
+
+interface ConfirmModalData {
+  user: User;
+}
+
 const AdminUsers = () => {
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1 });
+  const [pagination, setPagination] = useState<PaginationState>({ page: 1, pages: 1 });
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [confirmModal, setConfirmModal] = useState(null);
+  const [roleFilter, setRoleFilter] = useState<string>("");
+  const [confirmModal, setConfirmModal] = useState<ConfirmModalData | null>(null);
   const [processing, setProcessing] = useState(false);
 
   const fetchUsers = useCallback(async (page = 1) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page, limit: 15 });
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("limit", "15");
       if (search) params.set("search", search);
       if (roleFilter) params.set("role", roleFilter);
-      const { data } = await api.get(`/admin/users?${params}`);
+      const { data } = await api.get(`/admin/users?${params.toString()}`);
       setUsers(data.data || []);
-      setPagination(data.pagination || {});
-    } catch {}
-    finally { setLoading(false); }
+      setPagination(data.pagination || { page, pages: 1 });
+    } catch (error) {
+      console.error(error);
+    } finally { setLoading(false); }
   }, [search, roleFilter]);
 
   useEffect(() => {
@@ -33,6 +57,7 @@ const AdminUsers = () => {
   }, [fetchUsers]);
 
   const handleToggleStatus = async () => {
+    if (!confirmModal) return;
     const { user } = confirmModal;
     setProcessing(true);
     try {
@@ -40,13 +65,17 @@ const AdminUsers = () => {
       toast.success(`User ${user.isActive ? "deactivated" : "activated"}`);
       setConfirmModal(null);
       fetchUsers(pagination.page);
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to update user");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Failed to update user");
     } finally { setProcessing(false); }
   };
 
-  const roleBadge = (role) => {
-    const map = { admin: "badge-danger", owner: "badge-info", customer: "badge-success" };
+  const roleBadge = (role: User["role"]) => {
+    const map: Record<User["role"], string> = {
+      admin: "badge-danger",
+      owner: "badge-info",
+      customer: "badge-success",
+    };
     return <span className={`badge ${map[role] || "badge-neutral"} capitalize`}>{role}</span>;
   };
 

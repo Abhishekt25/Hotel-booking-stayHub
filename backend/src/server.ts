@@ -5,7 +5,6 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import path from "path";
-import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 
 import prisma from "./config/prisma.js";
@@ -17,8 +16,7 @@ import { errorHandler, notFound } from "./middleware/error.middleware.js";
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname  = path.dirname(__filename);
+// __dirname is provided by CommonJS; no runtime reconstruction needed
 
 const app  = express();
 const isDev = process.env.NODE_ENV !== "production";
@@ -61,9 +59,9 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 app.get("/api/health", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    res.json({ success: true, message: "StayHub API running 🏨", db: "PostgreSQL ✅", timestamp: new Date() });
+    res.json({ success: true, message: "StayHub API running", db: "PostgreSQL", timestamp: new Date() });
   } catch {
-    res.status(503).json({ success: false, message: "Database unreachable", db: "PostgreSQL ❌" });
+    res.status(503).json({ success: false, message: "Database unreachable", db: "PostgreSQL" });
   }
 });
 
@@ -86,12 +84,12 @@ const PORT = parseInt(process.env.PORT || "5000", 10);
 const start = async () => {
   try {
     await prisma.$connect();
-    console.log("✅ PostgreSQL connected via Prisma");
+    console.log("PostgreSQL connected via Prisma");
     app.listen(PORT, () => {
-      console.log(`🚀 StayHub server running on port ${PORT} [${process.env.NODE_ENV || "development"}]`);
+      console.log(`StayHub server running on port ${PORT} [${process.env.NODE_ENV || "development"}]`);
     });
   } catch (error) {
-    console.error("❌ Failed to connect to database:", error);
+    console.error(" Failed to connect to database:", error);
     process.exit(1);
   }
 };

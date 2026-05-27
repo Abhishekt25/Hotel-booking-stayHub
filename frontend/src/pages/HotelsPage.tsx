@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, ChangeEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, X, ChevronDown, Building2 } from "lucide-react";
 import SearchBar from "../components/SearchBar";
 import { HotelCard, SkeletonCard, Pagination, EmptyState } from "../components/ui/index";
 import api from "../lib/axios";
+import { Hotel } from "../types";
 
 const AMENITY_OPTIONS = [
   { value: "wifi", label: "WiFi" },
@@ -20,14 +21,23 @@ const AMENITY_OPTIONS = [
 
 const STAR_OPTIONS = [5, 4, 3, 2, 1];
 
+interface HotelFilters {
+  minPrice: string;
+  maxPrice: string;
+  minRating: string;
+  amenities: string[];
+  starRating: string[];
+  sort: string;
+}
+
 const HotelsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [hotels, setHotels] = useState([]);
+  const [hotels, setHotels] = useState<Hotel[]>([]);
   const [pagination, setPagination] = useState({ total: 0, page: 1, pages: 1 });
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<HotelFilters>({
     minPrice: searchParams.get("minPrice") || "",
     maxPrice: searchParams.get("maxPrice") || "",
     minRating: searchParams.get("minRating") || "",
@@ -57,8 +67,8 @@ const HotelsPage = () => {
       if (filters.amenities.length) params.set("amenities", filters.amenities.join(","));
       if (filters.starRating.length) params.set("starRating", filters.starRating.join(","));
       params.set("sort", filters.sort);
-      params.set("page", page);
-      params.set("limit", 12);
+      params.set("page", String(page));
+      params.set("limit", "12");
 
       const { data } = await api.get(`/hotels?${params}`);
       setHotels(data.data || []);
@@ -78,14 +88,14 @@ const HotelsPage = () => {
     setFilters({ minPrice: "", maxPrice: "", minRating: "", amenities: [], starRating: [], sort: "-avgRating" });
   };
 
-  const toggleAmenity = (val) => {
+  const toggleAmenity = (val: string) => {
     setFilters((f) => ({
       ...f,
       amenities: f.amenities.includes(val) ? f.amenities.filter((a) => a !== val) : [...f.amenities, val],
     }));
   };
 
-  const toggleStar = (val) => {
+  const toggleStar = (val: number) => {
     const s = String(val);
     setFilters((f) => ({
       ...f,
@@ -197,7 +207,7 @@ const HotelsPage = () => {
             city: searchParams.get("city") || "",
             checkIn: searchParams.get("checkIn") || "",
             checkOut: searchParams.get("checkOut") || "",
-            adults: parseInt(searchParams.get("adults")) || 2,
+            adults: parseInt(searchParams.get("adults") || "2", 10) || 2,
           }}
         />
       </div>

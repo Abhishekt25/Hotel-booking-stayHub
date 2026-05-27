@@ -5,23 +5,24 @@ import { Calendar, MapPin, ArrowRight, X } from "lucide-react";
 import { StatusBadge, PageSpinner, Pagination, EmptyState, Modal } from "../components/ui/index";
 import api from "../lib/axios";
 import toast from "react-hot-toast";
+import type { Booking, Pagination as PaginationData } from "../types";
 
 export const MyBookingsPage = () => {
-  const [bookings, setBookings] = useState([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1 });
+  const [pagination, setPagination] = useState<PaginationData>({ total: 0, page: 1, limit: 8, pages: 1 });
   const [statusFilter, setStatusFilter] = useState("");
-  const [cancelModal, setCancelModal] = useState(null);
+  const [cancelModal, setCancelModal] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
   const fetchBookings = async (page = 1) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page, limit: 8 });
+      const params = new URLSearchParams({ page: String(page), limit: "8" });
       if (statusFilter) params.set("status", statusFilter);
       const { data } = await api.get(`/bookings/my-bookings?${params}`);
       setBookings(data.data || []);
-      setPagination(data.pagination || {});
+      setPagination(data.pagination || { total: 0, page, limit: 8, pages: 1 });
     } catch {}
     finally { setLoading(false); }
   };
@@ -29,14 +30,15 @@ export const MyBookingsPage = () => {
   useEffect(() => { fetchBookings(1); }, [statusFilter]);
 
   const handleCancel = async () => {
+    if (!cancelModal) return;
     setCancelling(true);
     try {
       await api.patch(`/bookings/${cancelModal.id}/cancel`, { reason: "Cancelled by user" });
       toast.success("Booking cancelled successfully");
       setCancelModal(null);
       fetchBookings();
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to cancel booking");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to cancel booking");
     } finally { setCancelling(false); }
   };
 
@@ -76,12 +78,17 @@ export const MyBookingsPage = () => {
       ) : (
         <>
           <div className="space-y-4">
-            {bookings.map((b) => {
-              const nights = Math.ceil((new Date(b.checkOut) - new Date(b.checkIn)) / 86400000);
+            {bookings.map((b: Booking) => {
+              const nights = Math.ceil((new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000);
               return (
                 <div key={b.id} className="card p-5 flex flex-col sm:flex-row gap-4">
                   <div className="w-full sm:w-28 h-24 sm:h-auto rounded-xl overflow-hidden bg-surface-200 flex-shrink-0">
-                    <img src={b.hotel?.images?.[0]} alt="" className="w-full h-full object-cover" onError={(e) => e.target.style.display = "none"} />
+                    <img
+                      src={b.hotel?.images?.[0]}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      onError={({ currentTarget }) => { currentTarget.style.display = "none"; }}
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
@@ -139,7 +146,7 @@ export const MyBookingsPage = () => {
 
 export const BookingDetailPage = () => {
   const { id } = useParams();
-  const [booking, setBooking] = useState(null);
+  const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -152,7 +159,7 @@ export const BookingDetailPage = () => {
   if (loading) return <PageSpinner />;
   if (!booking) return <div className="container-page py-20 text-center text-gray-400">Booking not found</div>;
 
-  const nights = Math.ceil((new Date(booking.checkOut) - new Date(booking.checkIn)) / 86400000);
+  const nights = Math.ceil((new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86400000);
 
   return (
     <div className="container-page py-10 max-w-3xl mx-auto page-enter">
@@ -186,7 +193,7 @@ export const BookingDetailPage = () => {
           </div>
           <div>
             <h3 className="font-semibold text-gray-700 mb-3 text-sm">Guests</h3>
-            <p className="text-gray-900">{booking.guests?.adults} adult{booking.guests?.adults !== 1 ? "s" : ""}</p>
+            <p className="text-gray-900">{booking.adults} adult{booking.adults !== 1 ? "s" : ""}</p>
           </div>
         </div>
         <div className="card p-6">

@@ -4,9 +4,10 @@ import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { HotelCard, PageSpinner, EmptyState } from "../components/ui/index";
 import api from "../lib/axios";
+import type { Hotel } from "../types";
 
 export const WishlistPage = () => {
-  const [wishlist, setWishlist] = useState([]);
+  const [wishlist, setWishlist] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -11,17 +11,74 @@ import {
 import { StatusBadge, PageSpinner } from "../../components/ui/index";
 import { format } from "date-fns";
 import api from "../../lib/axios";
+import { LucideIcon } from "lucide-react";
+
+interface StatCardProps {
+  icon: LucideIcon;
+  label: string;
+  value: string | number;
+  sub?: string;
+  trend?: number;
+  color?: ColorKey;
+}
+
+interface TooltipProps {
+  active?: boolean;
+  payload?: { color: string; name: string; value: number }[];
+  label?: string;
+}
+
+interface BookingStatus {
+  id: string;
+  count: number;
+}
+
+interface RecentBooking {
+  id: string;
+  totalPrice: number;
+  status: string;
+  user?: { name: string };
+  hotel?: { name: string };
+}
+
+interface TopHotel {
+  id: string;
+  name: string;
+  city: string;
+  avgRating: number;
+  reviewCount: number;
+}
+
+type ColorKey = "brand" | "blue" | "green" | "amber";
+
+interface DashboardStats {
+  totalUsers: number;
+  totalHotels: number;
+  totalBookings: number;
+  pendingHotels: number;
+  monthRevenue: number;
+  revenueGrowth: number;
+}
+
+interface DashboardData {
+  stats: DashboardStats;
+  recentBookings: RecentBooking[];
+  bookingsByStatus: BookingStatus[];
+  chartData: { month: string; revenue: number; bookings: number }[];
+  topHotels: TopHotel[];
+}
 
 const COLORS = ["#f97316", "#3b82f6", "#10b981", "#f59e0b", "#ef4444"];
-
-const StatCard = ({ icon: Icon, label, value, sub, trend, color = "brand" }) => {
-  const colorMap = {
+const StatCard: React.FC<StatCardProps> = ({
+  icon: Icon, label, value, sub, trend, color = "brand"
+}) => {
+  const colorMap: Record<ColorKey, { bg: string; text: string }> = {
     brand: { bg: "bg-brand-50", text: "text-brand-500" },
     blue: { bg: "bg-blue-50", text: "text-blue-500" },
     green: { bg: "bg-green-50", text: "text-green-500" },
     amber: { bg: "bg-amber-50", text: "text-amber-500" },
   };
-  const c = colorMap[color] || colorMap.brand;
+  const c = colorMap[color as ColorKey] || colorMap.brand;
   return (
     <div className="card p-5">
       <div className="flex items-start justify-between mb-4">
@@ -42,7 +99,7 @@ const StatCard = ({ icon: Icon, label, value, sub, trend, color = "brand" }) => 
   );
 };
 
-const CustomTooltip = ({ active, payload, label }) => {
+const CustomTooltip: React.FC<TooltipProps> = ({ active, payload, label }) =>{
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-white border border-gray-100 rounded-xl shadow-card p-3 text-sm">
@@ -57,7 +114,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 const AdminDashboard = () => {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

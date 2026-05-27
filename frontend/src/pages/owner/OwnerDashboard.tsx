@@ -1,15 +1,50 @@
 // OwnerDashboard.jsx
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building2, Calendar, TrendingUp, Star, ArrowRight, Plus } from "lucide-react";
+import { Building2, Calendar, TrendingUp, Star, ArrowRight, Plus, LucideIcon } from "lucide-react";
 import { StatusBadge, PageSpinner } from "../../components/ui/index";
 import { format } from "date-fns";
 import api from "../../lib/axios";
 
-const StatCard = ({ icon: Icon, label, value, color = "brand" }) => (
+type StatCardColor = "brand" | "blue" | "green" | "amber";
+
+interface StatCardProps {
+  icon: LucideIcon;
+  label: string;
+  value: string | number;
+  color?: StatCardColor;
+}
+
+interface Hotel {
+  id: string;
+  name: string;
+  city?: string;
+  status: string;
+  avgRating?: number;
+  images?: string[];
+}
+
+interface Booking {
+  id: string;
+  user?: { name?: string };
+  hotel?: { name?: string };
+  payment?: { status?: string };
+  checkIn: string;
+  totalPrice?: number;
+  status: string;
+}
+
+const colorMap: Record<StatCardColor, string> = {
+  brand: "bg-brand-50 text-brand-500",
+  blue: "bg-blue-50 text-blue-500",
+  green: "bg-green-50 text-green-500",
+  amber: "bg-amber-50 text-amber-500",
+};
+
+const StatCard = ({ icon: Icon, label, value, color = "brand" }: StatCardProps) => (
   <div className="card p-5 flex items-center gap-4">
-    <div className={`w-12 h-12 rounded-2xl bg-${color}-50 flex items-center justify-center flex-shrink-0`}>
-      <Icon className={`w-6 h-6 text-${color}-500`} />
+    <div className={`w-12 h-12 rounded-2xl ${colorMap[color].split(" ")[0]} flex items-center justify-center flex-shrink-0`}>
+      <Icon className={`w-6 h-6 ${colorMap[color].split(" ")[1]}`} />
     </div>
     <div>
       <p className="text-gray-400 text-sm">{label}</p>
@@ -19,8 +54,8 @@ const StatCard = ({ icon: Icon, label, value, color = "brand" }) => (
 );
 
 export const OwnerDashboard = () => {
-  const [hotels, setHotels] = useState([]);
-  const [bookings, setBookings] = useState([]);
+  const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -35,8 +70,8 @@ export const OwnerDashboard = () => {
 
   if (loading) return <PageSpinner />;
 
-  const totalRevenue = bookings.filter(b => b.payment?.status === "paid").reduce((a, b) => a + b.totalPrice, 0);
-  const avgRating = hotels.length ? (hotels.reduce((a, h) => a + (h.avgRating || 0), 0) / hotels.length).toFixed(1) : 0;
+  const totalRevenue = bookings.filter(b => b.payment?.status === "paid").reduce((a, b) => a + (b.totalPrice ?? 0), 0);
+  const avgRating = hotels.length ? (hotels.reduce((a, h) => a + (h.avgRating || 0), 0) / hotels.length).toFixed(1) : "0";
 
   return (
     <div>
@@ -65,7 +100,7 @@ export const OwnerDashboard = () => {
               {hotels.slice(0, 4).map(h => (
                 <div key={h.id} className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-50 transition-colors">
                   <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface-200 flex-shrink-0">
-                    <img src={h.images?.[0]} alt="" className="w-full h-full object-cover" onError={(e) => e.target.style.display="none"} />
+                    <img src={h.images?.[0]} alt="" className="w-full h-full object-cover" onError={({ currentTarget }) => { currentTarget.style.display = "none"; }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-gray-800 text-sm truncate">{h.name}</p>

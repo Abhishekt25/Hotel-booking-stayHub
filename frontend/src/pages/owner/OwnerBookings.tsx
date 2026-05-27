@@ -1,25 +1,63 @@
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { Calendar } from "lucide-react";
-import { StatusBadge, EmptyState, Pagination, PageSpinner } from "../../components/ui/index";
+import { StatusBadge, EmptyState, Pagination } from "../../components/ui/index";
 import api from "../../lib/axios";
 
+interface BookingUser {
+  id: string;
+  name: string;
+  email?: string;
+}
+
+interface BookingHotel {
+  id: string;
+  name: string;
+  city?: string;
+}
+
+interface BookingRoom {
+  id: string;
+  name: string;
+}
+
+interface Booking {
+  id: string;
+  confirmationCode: string;
+  user?: BookingUser;
+  hotel?: BookingHotel;
+  room?: BookingRoom;
+  checkIn: string;
+  checkOut: string;
+  totalPrice?: number;
+  status: string;
+}
+
+interface PaginationState {
+  page: number;
+  pages: number;
+  total?: number;
+}
+
 const OwnerBookings = () => {
-  const [bookings, setBookings] = useState([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1 });
+  const [pagination, setPagination] = useState<PaginationState>({ page: 1, pages: 1, total: 0 });
   const [statusFilter, setStatusFilter] = useState("");
 
   const fetchBookings = async (page = 1) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page, limit: 10 });
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("limit", "10");
       if (statusFilter) params.set("status", statusFilter);
-      const { data } = await api.get(`/bookings/owner-bookings?${params}`);
+      const { data } = await api.get(`/bookings/owner-bookings?${params.toString()}`);
       setBookings(data.data || []);
-      setPagination(data.pagination || {});
-    } catch {}
-    finally { setLoading(false); }
+      setPagination(data.pagination || { page, pages: 1, total: 0 });
+    } catch (error) {
+      console.error(error);
+    } finally { setLoading(false); }
   };
 
   useEffect(() => { fetchBookings(1); }, [statusFilter]);
@@ -66,7 +104,7 @@ const OwnerBookings = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {bookings.map((b) => {
-                    const nights = Math.ceil((new Date(b.checkOut) - new Date(b.checkIn)) / 86400000);
+                    const nights = Math.ceil((new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000);
                     return (
                       <tr key={b.id} className="hover:bg-surface-50 transition-colors">
                         <td className="px-4 py-3.5 font-mono text-xs text-brand-600 font-semibold whitespace-nowrap">{b.confirmationCode}</td>

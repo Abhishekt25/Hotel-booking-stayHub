@@ -2,12 +2,10 @@
 import multer, { FileFilterCallback } from "multer";
 import path from "path";
 import fs from "fs";
-import { fileURLToPath } from "url";
 import { Request, Response, NextFunction } from "express";
 import { AuthRequest } from "../types/index.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname  = path.dirname(__filename);
+// __dirname is provided by CommonJS; no runtime reconstruction needed
 
 const storage = multer.diskStorage({
   destination: (req: AuthRequest, _file, cb) => {

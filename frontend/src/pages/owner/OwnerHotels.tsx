@@ -5,10 +5,26 @@ import { StatusBadge, EmptyState, Modal, PageSpinner } from "../../components/ui
 import api from "../../lib/axios";
 import toast from "react-hot-toast";
 
+interface HotelLocation {
+  city?: string;
+  country?: string;
+}
+
+interface Hotel {
+  id: string;
+  name: string;
+  status: string;
+  images?: string[];
+  location?: HotelLocation;
+  starRating?: number;
+  avgRating?: number;
+  reviewCount?: number;
+}
+
 const OwnerHotels = () => {
-  const [hotels, setHotels] = useState([]);
+  const [hotels, setHotels] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [deleteModal, setDeleteModal] = useState(null);
+  const [deleteModal, setDeleteModal] = useState<Hotel | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const fetch = () => {
@@ -21,14 +37,15 @@ const OwnerHotels = () => {
   useEffect(() => { fetch(); }, []);
 
   const handleDelete = async () => {
+    if (!deleteModal) return;
     setDeleting(true);
     try {
       await api.delete(`/hotels/${deleteModal.id}`);
       toast.success("Hotel deleted");
       setDeleteModal(null);
       fetch();
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Delete failed");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Delete failed");
     } finally { setDeleting(false); }
   };
 
@@ -58,14 +75,14 @@ const OwnerHotels = () => {
           {hotels.map((h) => (
             <div key={h.id} className="card overflow-hidden">
               <div className="relative h-44 bg-surface-200 overflow-hidden">
-                <img src={h.images?.[0]} alt={h.name} className="w-full h-full object-cover" onError={(e) => e.target.style.display="none"} />
+                <img src={h.images?.[0]} alt={h.name} className="w-full h-full object-cover" onError={({ currentTarget }) => { currentTarget.style.display = "none"; }} />
                 <div className="absolute top-3 right-3"><StatusBadge status={h.status} /></div>
               </div>
               <div className="p-4">
                 <h3 className="font-display font-semibold text-gray-900 mb-0.5 truncate">{h.name}</h3>
                 <p className="text-sm text-gray-400 mb-3">{h.location?.city}, {h.location?.country}</p>
                 <div className="flex items-center gap-2 text-xs text-gray-500 mb-4">
-                  <span>{"★".repeat(h.starRating)}</span>
+                  <span>{"★".repeat(h.starRating ?? 0)}</span>
                   <span>·</span>
                   <span>{h.avgRating?.toFixed(1) || "No"} rating</span>
                   <span>·</span>

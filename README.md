@@ -1,17 +1,17 @@
-# 🏨 StayHub — Hotel Booking Platform (PostgreSQL + Prisma)
+# StayHub — Hotel Booking Platform (PostgreSQL + Prisma)
 
-Full-stack MERN-style app migrated to **PostgreSQL** via **Prisma ORM**.
+Full-stack MERN-style app migrated to PostgreSQL via Prisma ORM.
 
 ---
 
-## 🚀 Tech Stack
+##  Tech Stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | React 18 + Vite + TypeScript + TailwindCSS |
 | Backend | Node.js + Express + TypeScript |
-| Database | **PostgreSQL** (replaces MongoDB) |
-| ORM | **Prisma** (replaces Mongoose) |
+| Database | **PostgreSQL** |
+| ORM | Prisma |
 | Auth | JWT access + refresh tokens |
 | Payments | Razorpay (test mode) |
 
@@ -68,4 +68,23 @@ npm run seed
 # Start dev server
 npm run dev
 ```
+
+### 3. Docker Setup
+
+This repository includes Docker support for local development with PostgreSQL, backend, and frontend services.
+
+```bash
+# Build and start the app
+docker compose up --build
+```
+
+The services will be available at:
+- Backend: `http://localhost:5000`
+- Frontend: `http://localhost:5173`
+- PostgreSQL: `localhost:5432`
+
+#### Notes
+- The backend service uses `backend/.env.example` and overrides `DATABASE_URL` to connect to the `postgres` container.
+- The frontend service uses `frontend/.env.example` and points `VITE_API_URL` to the backend container.
+- For a production-ready Docker setup, remove the volume mounts and switch the backend to `npm start` after `npm run build`.
 

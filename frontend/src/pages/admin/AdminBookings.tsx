@@ -4,16 +4,30 @@ import { Calendar, Search } from "lucide-react";
 import { StatusBadge, EmptyState, Pagination, PageSpinner } from "../../components/ui/index";
 import api from "../../lib/axios";
 
+
+interface Booking {
+  id: string;
+  confirmationCode: string;
+  checkIn: string;
+  checkOut: string;
+  totalPrice: number;
+  paymentStatus: "paid" | "refunded" | "pending";
+  status: string;
+  user?: { name: string; email: string };
+  hotel?: { name: string; city: string };
+  room?: { name: string };
+}
+
 const AdminBookings = () => {
-  const [bookings, setBookings] = useState([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1 });
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [statusFilter, setStatusFilter] = useState("");
 
   const fetchBookings = useCallback(async (page = 1) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page, limit: 15 });
+      const params = new URLSearchParams({ page: String(page), limit: "15" });
       if (statusFilter) params.set("status", statusFilter);
       const { data } = await api.get(`/admin/bookings?${params}`);
       setBookings(data.data || []);

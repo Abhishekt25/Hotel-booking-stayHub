@@ -1,6 +1,6 @@
 // Shared login form — used by CustomerLogin, AdminLogin, OwnerLogin
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import useAuthStore from "../../store/authStore";
 
@@ -23,12 +23,8 @@ const AuthLoginForm: React.FC<AuthLoginFormProps> = ({
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPass, setShowPass] = useState(false);
 
-  // We import useNavigate here so each page stays self-contained
-  const navigate = (() => {
-    // lazy dynamic import to avoid circular deps
-    const { useNavigate } = require("react-router-dom");
-    return useNavigate();
-  })();
+  // We import useNavigate here so each page stays self-contained 
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,32 +1,63 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Building2, Check, X, Eye, Search } from "lucide-react";
-import { StatusBadge, EmptyState, Pagination, PageSpinner, Modal } from "../../components/ui/index";
+import { StatusBadge, EmptyState, Pagination, Modal } from "../../components/ui/index";
 import { format } from "date-fns";
 import api from "../../lib/axios";
 import toast from "react-hot-toast";
 
+interface HotelOwner {
+  id: string;
+  name: string;
+  email?: string;
+}
+
+interface Hotel {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  status: "pending" | "approved" | "rejected";
+  images?: string[];
+  starRating?: number;
+  createdAt: string;
+  owner?: HotelOwner;
+}
+
+interface PaginationState {
+  page: number;
+  pages: number;
+  total?: number;
+}
+
+interface ApprovalModalData extends Hotel {
+  action: "approved" | "rejected";
+}
+
 const AdminHotels = () => {
   const [sp] = useSearchParams();
-  const [hotels, setHotels] = useState([]);
+  const [hotels, setHotels] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1 });
+  const [pagination, setPagination] = useState<PaginationState>({ page: 1, pages: 1 });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(sp.get("status") || "");
-  const [approvalModal, setApprovalModal] = useState(null);
+  const [approvalModal, setApprovalModal] = useState<ApprovalModalData | null>(null);
   const [processing, setProcessing] = useState(false);
 
   const fetchHotels = useCallback(async (page = 1) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page, limit: 12 });
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("limit", "12");
       if (search) params.set("search", search);
       if (statusFilter) params.set("status", statusFilter);
-      const { data } = await api.get(`/admin/hotels?${params}`);
+      const { data } = await api.get(`/admin/hotels?${params.toString()}`);
       setHotels(data.data || []);
-      setPagination(data.pagination || {});
-    } catch {}
-    finally { setLoading(false); }
+      setPagination(data.pagination || { page, pages: 1 });
+    } catch (error) {
+      console.error(error);
+    } finally { setLoading(false); }
   }, [search, statusFilter]);
 
   useEffect(() => {
@@ -34,15 +65,16 @@ const AdminHotels = () => {
     return () => clearTimeout(t);
   }, [fetchHotels]);
 
-  const handleApproval = async (status) => {
+  const handleApproval = async (status: "approved" | "rejected") => {
+    if (!approvalModal) return;
     setProcessing(true);
     try {
       await api.patch(`/admin/hotels/${approvalModal.id}/status`, { status });
       toast.success(`Hotel ${status} successfully`);
       setApprovalModal(null);
       fetchHotels(pagination.page);
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Action failed");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Action failed");
     } finally { setProcessing(false); }
   };
 
@@ -97,11 +129,11 @@ const AdminHotels = () => {
                     src={h.images?.[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400"}
                     alt={h.name}
                     className="w-full h-full object-cover"
-                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400"; }}
+                    onError={({ currentTarget }) => { currentTarget.src = "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400"; }}
                   />
                   <div className="absolute top-3 left-3"><StatusBadge status={h.status} /></div>
                   <div className="absolute top-3 right-3">
-                    <span className="badge bg-white/90 text-amber-600 text-xs font-medium">{"★".repeat(h.starRating)}</span>
+                    <span className="badge bg-white/90 text-amber-600 text-xs font-medium">{"★".repeat(h.starRating ?? 0)}</span>
                   </div>
                 </div>
                 <div className="p-4">
@@ -166,7 +198,7 @@ const AdminHotels = () => {
         <div className="flex gap-3">
           <button onClick={() => setApprovalModal(null)} className="btn-secondary flex-1">Cancel</button>
           <button
-            onClick={() => handleApproval(approvalModal.action)}
+            onClick={() => approvalModal && handleApproval(approvalModal.action)}
             disabled={processing}
             className={`flex-1 font-medium px-4 py-2.5 rounded-xl transition-all ${
               approvalModal?.action === "approved" ? "btn-primary" : "btn-danger"

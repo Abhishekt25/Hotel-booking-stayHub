@@ -34,7 +34,7 @@ export const getDashboardStats = async (_req: AuthRequest, res: Response): Promi
           hotel: { select: { name: true } },
         },
       }),
-      prisma.booking.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.booking.groupBy({ by: ["status"], orderBy: { status: "asc" }, _count: { _all: true } }),
     ]);
 
     const thisMonth = monthRevAgg._sum.totalPrice   ?? 0;
@@ -79,7 +79,10 @@ export const getDashboardStats = async (_req: AuthRequest, res: Response): Promi
         revenueGrowth,
       },
       recentBookings,
-      bookingsByStatus: bookingsByStatus.map(b => ({ _id: b.status, count: b._count._all })),
+      bookingsByStatus: bookingsByStatus.map(b => ({
+        _id: b.status,
+        count: ((b._count as { _all?: number } | undefined)?._all) ?? 0,
+      })),
       chartData,
       topHotels,
     });

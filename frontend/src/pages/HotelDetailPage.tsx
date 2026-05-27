@@ -52,14 +52,14 @@ const HotelDetailPage: React.FC = () => {
       try {
         const { data } = await api.get(`/hotels/${id}`);
         setHotel(data.data.hotel);
-        if (user) setWishlisted(user.wishlist?.includes(id as string));
+        setWishlisted(Boolean(user?.wishlist?.includes(id as string)));
       } catch {
         navigate("/hotels");
       } finally {
         setLoading(false);
       }
     })();
-  }, [id]);
+  }, [id, user]);
 
   // ── Fetch rooms whenever dates change ────────────────────────────
   const fetchRooms = useCallback(async () => {
@@ -244,7 +244,7 @@ const HotelDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {hotel.reviews?.length > 0 && (
+          {hotel.reviews && hotel.reviews.length > 0 && (
             <div className="card p-6">
               <div className="flex items-center justify-between mb-5">
                 <h2 className="font-display text-xl font-semibold text-gray-900">Guest Reviews</h2>
@@ -257,7 +257,7 @@ const HotelDetailPage: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-4">
-                {hotel.reviews.slice(0, 5).map(r => (
+                {(hotel.reviews ?? []).slice(0, 5).map(r => (
                   <div key={r.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-0">
                     <div className="w-9 h-9 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
                       <span className="text-brand-700 text-sm font-bold">

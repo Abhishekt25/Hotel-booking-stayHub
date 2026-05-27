@@ -15,6 +15,7 @@ export interface User {
   role:      UserRole;
   phone?:    string;
   avatar?:   string;
+  wishlist?: string[];
   isActive:  boolean;
   createdAt: string;
   updatedAt: string;

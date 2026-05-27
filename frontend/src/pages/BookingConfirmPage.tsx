@@ -6,9 +6,38 @@ import { format } from "date-fns";
 import { PageSpinner } from "../components/ui/index";
 import api from "../lib/axios";
 
+interface BookingHotel {
+  name?: string;
+  city?: string;
+  location?: { country?: string };
+  images?: string[];
+}
+
+interface BookingRoom {
+  name?: string;
+}
+
+interface BookingGuests {
+  adults?: number;
+}
+
+interface Booking {
+  confirmationCode?: string;
+  guestEmail?: string;
+  totalPrice?: number;
+  hotel?: BookingHotel;
+  room?: BookingRoom;
+  checkIn: string;
+  checkOut: string;
+  rooms?: number;
+  guests?: BookingGuests;
+  paymentMethod?: string;
+  paymentStatus?: string;
+}
+
 export const BookingConfirmPage = () => {
-  const { bookingId } = useParams();
-  const [booking, setBooking] = useState(null);
+  const { bookingId } = useParams<{ bookingId: string }>();
+  const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,7 +50,7 @@ export const BookingConfirmPage = () => {
   if (loading) return <PageSpinner />;
   if (!booking) return null;
 
-  const nights = Math.ceil((new Date(booking.checkOut) - new Date(booking.checkIn)) / 86400000);
+  const nights = Math.ceil((new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86400000);
 
   return (
     <div className="container-page py-16 max-w-2xl mx-auto page-enter">
@@ -51,7 +80,7 @@ export const BookingConfirmPage = () => {
         <div className="p-6 space-y-4">
           <div className="flex items-start gap-3">
             <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface-200 flex-shrink-0">
-              <img src={booking.hotel?.images?.[0]} alt="" className="w-full h-full object-cover" onError={(e) => e.target.style.display = "none"} />
+              <img src={booking.hotel?.images?.[0]} alt="" className="w-full h-full object-cover" onError={({ currentTarget }) => { currentTarget.style.display = "none"; }} />
             </div>
             <div>
               <h3 className="font-semibold text-gray-900">{booking.hotel?.name}</h3>
